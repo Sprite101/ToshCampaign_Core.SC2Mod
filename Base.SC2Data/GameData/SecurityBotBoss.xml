@@ -1,0 +1,276 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SecurityBotBoss  M1 关底 Boss：大号安保机器人（策划案 二、5）
+
+    数值放大版安保机器人，带三个技能：
+        1. 飞弹齐射  MissileBarrage   对目标连射 5 发飞弹，每发 20 伤害
+        2. 快速射击  RapidFire        5 秒内攻速 x2.5
+        3. 释放机器人 DeployBots      一次性召唤 3 台 SecurityBot
+
+    模型沿用 ARES，用 actor 的 Scale 放大 2 倍，不另做资产。
+    飞弹复用女妖飞弹单位 BacklashRocketsLMWeapon（Liberty 内，零依赖）。
+-->
+<Catalog>
+
+    <!-- ============================================================
+         武器
+         ============================================================ -->
+    <CWeaponLegacy id="SecurityBotBoss@Gun">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-vehicleweaponslevel0.dds"/>
+        <DisplayEffect value="SecurityBotBoss@Damage"/>
+        <TargetFilters value="Visible;Missile,Stasis,Dead,Hidden,Invulnerable"/>
+        <Range value="7"/>
+        <Period value="1.2"/>
+        <DamagePoint value="0.25"/>
+        <Backswing value="0.4"/>
+        <Effect value="SecurityBotBoss@Damage"/>
+    </CWeaponLegacy>
+
+    <CEffectDamage id="SecurityBotBoss@Damage" parent="DU_WEAP">
+        <EditorCategories value="Race:Terran"/>
+        <Kind value="Ranged"/>
+        <Visibility value="Visible"/>
+        <Amount value="25"/>
+    </CEffectDamage>
+
+    <!-- ============================================================
+         技能 1：飞弹齐射
+         5 发，间隔 0.15 秒，每发 20 伤害
+         ============================================================ -->
+    <CAbilEffectTarget id="SecurityBotBoss@MissileBarrage">
+        <EditorCategories value="Race:Terran,AbilityorEffectType:Units"/>
+        <Effect index="0" value="SecurityBotBoss@BarrageVolley"/>
+        <Range value="9"/>
+        <PrepTime value="0.6"/>
+        <FinishTime value="0.4"/>
+        <UninterruptibleArray index="Prep" value="1"/>
+        <Cost><Cooldown TimeUse="12"/></Cost>
+        <CmdButtonArray index="Execute" DefaultButtonFace="SecurityBotBoss@MissileBarrage"/>
+    </CAbilEffectTarget>
+
+    <CEffectCreatePersistent id="SecurityBotBoss@BarrageVolley">
+        <EditorCategories value="Race:Terran"/>
+        <PeriodCount value="5"/>
+        <WhichLocation Value="TargetUnit"/>
+        <TimeScaleSource Value="Caster"/>
+        <PeriodicEffectArray value="SecurityBotBoss@BarrageLM"/>
+        <PeriodicPeriodArray value="0.15"/>
+    </CEffectCreatePersistent>
+
+    <CEffectLaunchMissile id="SecurityBotBoss@BarrageLM">
+        <EditorCategories value="Race:Terran"/>
+        <ImpactEffect value="SecurityBotBoss@BarrageDamage"/>
+        <AmmoUnit value="BacklashRocketsLMWeapon"/>
+    </CEffectLaunchMissile>
+
+    <CEffectDamage id="SecurityBotBoss@BarrageDamage" parent="DU_WEAP_MISSILE">
+        <EditorCategories value="Race:Terran"/>
+        <Visibility value="Visible"/>
+        <Amount value="20"/>
+    </CEffectDamage>
+
+    <!-- ============================================================
+         技能 2：快速射击（5 秒攻速 x2.5）
+         ============================================================ -->
+    <CAbilEffectInstant id="SecurityBotBoss@RapidFire">
+        <EditorCategories value="Race:Terran,AbilityorEffectType:Units"/>
+        <Effect index="0" value="SecurityBotBoss@RapidFireAB"/>
+        <Cost><Cooldown TimeUse="15"/></Cost>
+        <CmdButtonArray index="Execute" DefaultButtonFace="SecurityBotBoss@RapidFire"/>
+    </CAbilEffectInstant>
+
+    <CEffectApplyBehavior id="SecurityBotBoss@RapidFireAB">
+        <EditorCategories value="Race:Terran"/>
+        <Behavior value="SecurityBotBoss@RapidFireBuff"/>
+        <WhichUnit Value="Caster"/>
+    </CEffectApplyBehavior>
+
+    <CBehaviorBuff id="SecurityBotBoss@RapidFireBuff">
+        <InfoIcon value="Assets\Textures\btn-upgrade-terran-vehicleweaponslevel0.dds"/>
+        <Alignment value="Positive"/>
+        <EditorCategories value="Race:Terran"/>
+        <Duration value="5"/>
+        <Modification AttackSpeedMultiplier="2.5"/>
+    </CBehaviorBuff>
+
+    <!-- ============================================================
+         技能 3：释放一批小型安保机器人（3 台）
+         ============================================================ -->
+    <CAbilEffectInstant id="SecurityBotBoss@DeployBots">
+        <EditorCategories value="Race:Terran,AbilityorEffectType:Units"/>
+        <Effect index="0" value="SecurityBotBoss@DeploySet"/>
+        <Cost><Cooldown TimeUse="25"/></Cost>
+        <CmdButtonArray index="Execute" DefaultButtonFace="SecurityBotBoss@DeployBots"/>
+    </CAbilEffectInstant>
+
+    <CEffectSet id="SecurityBotBoss@DeploySet">
+        <EditorCategories value="Race:Terran"/>
+        <EffectArray value="SecurityBotBoss@DeployUnit"/>
+        <EffectArray value="SecurityBotBoss@DeployUnit"/>
+        <EffectArray value="SecurityBotBoss@DeployUnit"/>
+    </CEffectSet>
+
+    <CEffectCreateUnit id="SecurityBotBoss@DeployUnit">
+        <EditorCategories value="Race:Terran"/>
+        <SpawnUnit value="SecurityBot"/>
+        <SpawnRange value="2"/>
+        <SpawnOwner Value="Caster"/>
+        <WhichLocation Value="CasterUnit"/>
+        <CreateFlags index="Birth" value="1"/>
+        <CreateFlags index="Placement" value="1"/>
+        <CreateFlags index="PlacementIgnoreBlockers" value="1"/>
+    </CEffectCreateUnit>
+
+    <!-- ============================================================
+         单位
+         ============================================================ -->
+    <CUnit id="SecurityBotBoss">
+        <DeathRevealRadius value="4"/>
+        <Race value="Terr"/>
+        <Mob value="Campaign"/>
+        <FlagArray index="UseLineOfSight" value="1"/>
+        <FlagArray index="AIDefense" value="1"/>
+        <FlagArray index="TurnBeforeMove" value="1"/>
+        <FlagArray index="PreventDestroy" value="1"/>
+        <PlaneArray index="Ground" value="1"/>
+        <Collide index="Ground" value="1"/>
+        <Collide index="ForceField" value="1"/>
+        <Collide index="Large" value="1"/>
+        <Attributes index="Armored" value="1"/>
+        <Attributes index="Mechanical" value="1"/>
+        <LifeStart value="2000"/>
+        <LifeMax value="2000"/>
+        <LifeArmor value="3"/>
+        <LifeArmorName value="Unit/LifeArmorName/TerranVehiclePlating"/>
+        <Speed value="2"/>
+        <Acceleration value="1000"/>
+        <LateralAcceleration value="46.0625"/>
+        <TurningRate value="360"/>
+        <StationaryTurningRate value="360"/>
+        <Sight value="12"/>
+        <Radius value="1.2"/>
+        <SeparationRadius value="1"/>
+        <CostResource index="Minerals" value="500"/>
+        <CostResource index="Vespene" value="300"/>
+        <RepairTime value="60"/>
+        <AttackTargetPriority value="20"/>
+        <KillXP value="150"/>
+        <SubgroupPriority value="20"/>
+        <MinimapRadius value="1.2"/>
+        <AbilArray Link="stop"/>
+        <AbilArray Link="attack"/>
+        <AbilArray Link="move"/>
+        <AbilArray Link="SecurityBotBoss@MissileBarrage"/>
+        <AbilArray Link="SecurityBotBoss@RapidFire"/>
+        <AbilArray Link="SecurityBotBoss@DeployBots"/>
+        <WeaponArray Link="SecurityBotBoss@Gun"/>
+        <CardLayouts>
+            <LayoutButtons Face="Move" Type="AbilCmd" AbilCmd="move,Move" Row="0" Column="0"/>
+            <LayoutButtons Face="Stop" Type="AbilCmd" AbilCmd="stop,Stop" Row="0" Column="1"/>
+            <LayoutButtons Face="MoveHoldPosition" Type="AbilCmd" AbilCmd="move,HoldPos" Row="0" Column="2"/>
+            <LayoutButtons Face="Attack" Type="AbilCmd" AbilCmd="attack,Execute" Row="0" Column="4"/>
+            <LayoutButtons Face="SecurityBotBoss@MissileBarrage" Type="AbilCmd" AbilCmd="SecurityBotBoss@MissileBarrage,Execute" Row="2" Column="0"/>
+            <LayoutButtons Face="SecurityBotBoss@RapidFire" Type="AbilCmd" AbilCmd="SecurityBotBoss@RapidFire,Execute" Row="2" Column="1"/>
+            <LayoutButtons Face="SecurityBotBoss@DeployBots" Type="AbilCmd" AbilCmd="SecurityBotBoss@DeployBots,Execute" Row="2" Column="2"/>
+        </CardLayouts>
+        <EditorCategories value="ObjectType:Unit,ObjectFamily:Campaign"/>
+        <GlossaryCategory value="Unit/Category/TerranUnits"/>
+        <GlossaryPriority value="600"/>
+    </CUnit>
+
+    <!-- ============================================================
+         演算体：复用 SecurityBot 的模型，放大 2 倍
+         ============================================================ -->
+    <CActorUnit id="SecurityBotBoss" parent="GenericUnitStandardNoAutoSoundLinks" unitName="SecurityBotBoss">
+        <Model value="SecurityBot@Model"/>
+        <ModelFlags index="OutlineEmitter" value="1"/>
+        <Scale value="2.0"/>
+        <DeathArray index="Normal" ModelLink="SecurityBot@DeathModel" SoundLink="SiegeTank_Explode"/>
+        <DeathActorModelLow value="UnitDeathModel"/>
+        <BarOffset value="120"/>
+        <BarWidth value="110"/>
+        <NameOffset value="60"/>
+        <LifeArmorIcon value="Assets\Textures\btn-upgrade-terran-vehicleplatinglevel0.dds"/>
+        <UnitIcon value="Assets\Textures\btn-unit-terran-ares.dds"/>
+        <HeroIcon value="Assets\Textures\btn-unit-terran-ares.dds"/>
+        <GroupIcon>
+            <Image value="Assets\Textures\Wireframe-terran-warbot.dds"/>
+        </GroupIcon>
+        <Wireframe>
+            <Image value="Assets\Textures\Wireframe-terran-warbot.dds"/>
+        </Wireframe>
+        <UnitFlags index="SuppressStandIntro" value="1"/>
+        <UnitFlags index="SuppressWalkIntro" value="1"/>
+        <UnitFlags index="SuppressWalkOutro" value="1"/>
+        <On Terms="Abil.attack.ReadyStart" Send="AnimGroupApply Ready"/>
+        <On Terms="Abil.attack.ReadyStop" Send="AnimGroupRemove Ready"/>
+        <On Terms="WeaponStart.*.AttackStart" Send="AnimBracketStart Attack Attack"/>
+        <On Terms="WeaponStop.*.AttackStop" Send="AnimBracketStop Attack"/>
+        <Macros value="TerrainSquibAnimations"/>
+    </CActorUnit>
+
+    <!-- Boss 的开火演算体 -->
+    <CActorAction id="SecurityBotBoss@AttackAction" parent="GenericAttack" effectAttack="SecurityBotBoss@Damage">
+        <LaunchAssets Model="MarineAttackLaunch" Sound="Marine_AttackLaunch"/>
+        <ImpactMap index="None" Model="MarineAttackImpact" Sound="Marine_AttackImpact"/>
+        <ImpactMap index="Flesh" ModelReaction="BloodTargetImpact"/>
+    </CActorAction>
+
+    <!-- ============================================================
+         技能按钮（每个技能都要有 CButton，否则指令卡是空白）
+         ============================================================ -->
+    <CButton id="SecurityBotBoss@MissileBarrage">
+        <Icon value="Assets\Textures\btn-ability-terran-bombardmentstrike.dds"/>
+    </CButton>
+
+    <CButton id="SecurityBotBoss@RapidFire">
+        <Icon value="Assets\Textures\btn-upgrade-terran-vehicleweaponslevel0.dds"/>
+    </CButton>
+
+    <CButton id="SecurityBotBoss@DeployBots">
+        <Icon value="Assets\Textures\btn-unit-terran-ares.dds"/>
+    </CButton>
+
+    <!-- ============================================================
+         技能演算体：施法时的特效与音效（不能只有数值没有表现）
+         ============================================================ -->
+    <CActorModel id="SecurityBotBoss@BarrageCast" parent="ModelAnimationStyleOneShot">
+        <Model value="MarineAttackLaunch"/>
+        <Host Subject="_Selectable"/>
+        <HostSiteOps Ops="SOpAttachWeapon"/>
+        <On Terms="Effect.SecurityBotBoss@BarrageVolley.Start; At Caster" Send="Create"/>
+    </CActorModel>
+
+    <CActorSound id="SecurityBotBoss@BarrageSound" parent="SoundOneShot">
+        <Sound value="MissileTurret_AttackLaunch"/>
+        <On Terms="Effect.SecurityBotBoss@BarrageVolley.Start; At Caster" Send="Create"/>
+    </CActorSound>
+
+    <CActorSound id="SecurityBotBoss@RapidFireSound" parent="SoundOneShot">
+        <Sound value="Terran_BuildingPlacement"/>
+        <On Terms="Behavior.SecurityBotBoss@RapidFireBuff.On" Send="Create"/>
+    </CActorSound>
+
+    <CActorSound id="SecurityBotBoss@DeploySound" parent="SoundOneShot">
+        <Sound value="Terran_BuildingPlacement"/>
+        <On Terms="Effect.SecurityBotBoss@DeploySet.Start; At Caster" Send="Create"/>
+    </CActorSound>
+
+    <!-- ============================================================
+         技能指示器：指向型技能必须有施法光标 + 施法范围圈
+         abil= 绑定到技能 ID，actor 的 id 可以自己起（这里用 BarrageXxx，
+         避免出现 SecurityBotBoss@MissileBarrage@CursorSplat 这种双 @ 名字）
+         ============================================================ -->
+    <CActorSplat id="SecurityBotBoss@BarrageSplat" parent="TerranCursorSplat" abil="SecurityBotBoss@MissileBarrage"/>
+
+    <CActorRange id="SecurityBotBoss@BarrageRange" parent="RangeAbil" abil="SecurityBotBoss@MissileBarrage">
+        <Icon value="Assets\Textures\RadarIcon2.dds"/>
+        <IconArcLength value="3.250000"/>
+    </CActorRange>
+
+    <CDataCollectionAbil id="SecurityBotBoss">
+        <EditorCategories value="DataGroup:Unit,DataFamily:Campaign,Race:Terran,ObjectType:Unit"/>
+    </CDataCollectionAbil>
+
+</Catalog>

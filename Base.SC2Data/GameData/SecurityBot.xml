@@ -1,0 +1,477 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Catalog>
+    <!-- ============================================================
+         B. 伤害 + 叠层
+         ============================================================ -->
+    <CEffectSet id="SecurityBot@AttackSet">
+        <EditorCategories value="Race:Terran"/>
+        <EffectArray value="SecurityBot@Damage"/>
+        <EffectArray value="SecurityBot@RampAB"/>
+        <EffectArray value="SecurityBot@AttackingAB"/>
+    </CEffectSet>
+    <CEffectDamage id="SecurityBot@Damage" parent="DU_WEAP">
+        <EditorCategories value="Race:Terran"/>
+        <Kind value="Ranged"/>
+        <Visibility value="Visible"/>
+        <Amount value="8"/>
+    </CEffectDamage>
+    <CEffectApplyBehavior id="SecurityBot@RampAB">
+        <EditorCategories value="Race:Terran"/>
+        <Behavior value="SecurityBot@Ramp"/>
+        <WhichUnit Value="Caster"/>
+    </CEffectApplyBehavior>
+    <CEffectApplyBehavior id="SecurityBot@AttackingAB">
+        <EditorCategories value="Race:Terran"/>
+        <Behavior value="SecurityBot@Attacking"/>
+        <WhichUnit Value="Caster"/>
+    </CEffectApplyBehavior>
+    <CEffectRemoveBehavior id="SecurityBot@RampRB">
+        <EditorCategories value="Race:Terran"/>
+        <WhichUnit Value="Caster"/>
+        <BehaviorLink value="SecurityBot@Ramp"/>
+        <Count value="1"/>
+        <ValidatorArray value="SecurityBot@NotAttacking"/>
+    </CEffectRemoveBehavior>
+    <!-- 单位身上没有 SecurityBot@Attacking 时才通过（层数 -1）
+         写法对照 base 的 NotDoubleDamage：Compare NE + Value 1 -->
+    <CValidatorUnitCompareBehaviorCount id="SecurityBot@NotAttacking">
+        <WhichUnit Value="Caster"/>
+        <Behavior value="SecurityBot@Attacking"/>
+        <Compare value="NE"/>
+        <Value value="1"/>
+    </CValidatorUnitCompareBehaviorCount>
+    <!-- ============================================================-->
+    <!--         F. 开火演算体（复制 UmojanLabMicrobotAttack 的结构）-->
+    <!--         ============================================================ -->
+    <CActorAction id="SecurityBot@AttackAction" parent="GenericAttack" effectAttack="SecurityBot@AttackSet">
+        <LaunchAssets Sound="SecurityBot@AttackLaunch"/>
+        <ImpactMap index="None" Model="SecurityBot@AttackImpact" Sound="SecurityBot@AttackImpact"/>
+        <ImpactMap index="Flesh" ModelReaction="BloodTargetImpact"/>
+    </CActorAction>
+    <CActorModel id="SecurityBot@AttackLeft" parent="ModelAnimationStyleOneShot">
+        <Inherits index="BaseModelScale" value="1"/>
+        <Inherits index="Scale" value="1"/>
+        <Model value="ThorHandGunAttackLaunch"/>
+        <Host Subject="_Selectable"/>
+        <HostSiteOps Ops="SOpAttachWeapon"/>
+        <On Terms="Effect.SecurityBot@AttackSet.Start; At Caster" Send="Create"/>
+    </CActorModel>
+    <CActorModel id="SecurityBot@AttackRight" parent="ModelAnimationStyleOneShot">
+        <Inherits index="BaseModelScale" value="1"/>
+        <Inherits index="Scale" value="1"/>
+        <Model value="ThorHandGunAttackLaunch"/>
+        <Host Subject="_Selectable"/>
+        <HostSiteOps Ops="SOpAttachWeapon01"/>
+        <On Terms="Effect.SecurityBot@AttackSet.Start; At Caster" Send="Create"/>
+    </CActorModel>
+    <CActorTurret id="SecurityBot@Turret">
+        <On Terms="TurretEnable.SecurityBot@Turret" Send="Create"/>
+    </CActorTurret>
+    <!-- ============================================================
+         I. 单位演算体（复制 UmojanLabMicrobot 的演算体字段）
+         基底用 core 的 GenericUnitStandardNoAutoSoundLinks，与原版一致
+         ============================================================ -->
+    <CActorUnit id="SecurityBot" parent="GenericUnitStandardNoAutoSoundLinks" unitName="SecurityBot">
+        <Model value="SecurityBot@Model"/>
+        <ModelFlags index="OutlineEmitter" value="1"/>
+        <DeathArray index="Normal" ModelLink="SecurityBot@DeathModel" SoundLink="UmojanLab_SentryBot_DeathExplosion_Init"/>
+        <On Terms="ActorCreation" Send="AnimGroupApply C"/>
+        <On Terms="Abil.attack.ReadyStart" Send="AnimGroupApply Ready"/>
+        <On Terms="Abil.attack.ReadyStop" Send="AnimGroupRemove Ready"/>
+        <DeathActorModelLow value="UnitDeathModel"/>
+        <BarOffset value="40"/>
+        <BarWidth value="36"/>
+        <NameOffset value="40"/>
+        <LifeArmorIcon value="Assets\Textures\btn-upgrade-terran-vehicleplatinglevel0.dds"/>
+        <UnitIcon value="Assets\Textures\btn-unit-terran-ares.dds"/>
+        <HeroIcon value="Assets\Textures\btn-unit-terran-ares.dds"/>
+        <GroupIcon>
+            <Image value="Assets\Textures\Wireframe-terran-warbot.dds"/>
+        </GroupIcon>
+        <Wireframe>
+            <Image value="Assets\Textures\Wireframe-terran-warbot.dds"/>
+        </Wireframe>
+        <UnitFlags index="SuppressStandIntro" value="1"/>
+        <UnitFlags index="SuppressWalkIntro" value="1"/>
+        <UnitFlags index="SuppressWalkOutro" value="1"/>
+        <GlossaryAnim value="Stand,C"/>
+        <Aliases value="_UnitSmall"/>
+        <Macros value="UnloadDropAnim"/>
+        <Macros value="TerrainSquibAnimations"/>
+    </CActorUnit>
+    <!-- ============================================================
+         E. 模型（复制 CModel UmojanLabMicrobot 等）
+         ============================================================ -->
+    <CModel id="SecurityBot@Model" parent="Unit" Race="Terran">
+        <Model value="Assets\Units\Terran\ARES\ARES.m3"/>
+        <Tipability value="0.750000"/>
+        <TipabilityWidth value="0.375000"/>
+        <TipabilityLength value="0.375000"/>
+        <ScaleMax value="0.470000,0.470000,0.470000"/>
+        <ScaleMin value="0.470000,0.470000,0.470000"/>
+        <SelectionRadius value="1.999500"/>
+        <Flags index="AutoUnload" value="1"/>
+        <ShadowRadius value="1.000000"/>
+    </CModel>
+    <CModel id="SecurityBot@DeathModel" parent="UnitDeath" Race="Terran">
+        <Model value="Assets\Units\Terran\ARESDeathC\ARESDeathC.m3"/>
+        <LowQualityModel value="TerranLargeUnitDeathLow"/>
+        <!-- <Events>
+            <Anim value="Death,00"/>
+            <Name value="Explosion"/>
+            <Type value="Sound"/>
+            <Time value="0.160000"/>
+            <Payload value="UmojanLab_SentryBot_DeathExplosion_Init"/>
+        </Events> -->
+        <Events>
+            <Anim value="Death,00"/>
+            <Name value="Explosion"/>
+            <Type value="Sound"/>
+            <Time value="1.154000"/>
+            <Payload value="UmojanLab_SentryBot_DeathExplosion_Sec"/>
+        </Events>
+        <!-- <Events>
+            <Anim value="Death,01"/>
+            <Name value="Explosion"/>
+            <Type value="Sound"/>
+            <Time value="0.160000"/>
+            <Payload value="UmojanLab_SentryBot_DeathExplosion_Init"/>
+        </Events> -->
+        <Events>
+            <Anim value="Death,01"/>
+            <Name value="Explosion"/>
+            <Type value="Sound"/>
+            <Time value="1.580000"/>
+            <Payload value="UmojanLab_SentryBot_DeathExplosion_Sec"/>
+        </Events>
+        <Events>
+            <Anim value="Death,00"/>
+            <Name value="Explosion"/>
+            <Type value="Sound"/>
+            <Time value="0.640000"/>
+            <Payload value="UmojanLab_SentryBot_DeathExplosion_DebrisFlyUp"/>
+        </Events>
+        <Events>
+            <Anim value="Death,00"/>
+            <Name value="Explosion"/>
+            <Type value="Sound"/>
+            <Time value="1.150000"/>
+            <Payload value="UmojanLab_SentryBot_DeathExplosion_DebrisFly"/>
+        </Events>
+        <Events>
+            <Anim value="Death,00"/>
+            <Name value="Explosion"/>
+            <Type value="Sound"/>
+            <Time value="1.440000"/>
+            <Payload value="UmojanLab_CrashingMetal_Junk"/>
+        </Events>
+        <Events>
+            <Anim value="Death,00"/>
+            <Name value="Explosion"/>
+            <Type value="Sound"/>
+            <Time value="1.840000"/>
+            <Payload value="UmojanLab_CrashingMetal_Junk"/>
+        </Events>
+        <Events>
+            <Anim value="Death,01"/>
+            <Name value="Explosion"/>
+            <Type value="Sound"/>
+            <Time value="0.640000"/>
+            <Payload value="UmojanLab_SentryBot_DeathExplosion_DebrisFlyUp"/>
+        </Events>
+        <Events>
+            <Anim value="Death,01"/>
+            <Name value="Explosion"/>
+            <Type value="Sound"/>
+            <Time value="1.150000"/>
+            <Payload value="UmojanLab_SentryBot_DeathExplosion_DebrisFly"/>
+        </Events>
+        <Events>
+            <Anim value="Death,01"/>
+            <Name value="Explosion"/>
+            <Type value="Sound"/>
+            <Time value="1.440000"/>
+            <Payload value="UmojanLab_CrashingMetal_Junk"/>
+        </Events>
+        <Events>
+            <Anim value="Death,01"/>
+            <Name value="Explosion"/>
+            <Type value="Sound"/>
+            <Time value="1.840000"/>
+            <Payload value="UmojanLab_CrashingMetal_Junk"/>
+        </Events>
+    </CModel>
+    <CModel id="SecurityBot@AttackImpact" parent="ImpactFX">
+        <Model value="Assets\Effects\Terran\ThorArmMissileImpact\ThorArmMissileImpact.m3"/>
+        <EditorCategories value="Race:Terran"/>
+    </CModel>
+    <!--
+    SecurityBot  安保机器人（策划案 二、3）
+
+    模板：虫群之心战役里的 UmojanLabMicrobot（zlab01 实验室关卡）
+          数据来源：campaigns\swarm.sc2campaign\base.sc2data\GameData\
+                    campaigns\liberty.sc2campaign\base.sc2data\GameData\
+
+    处理原则：**复制内容，不引用战役 ID**。
+    战役数据（swarm.sc2campaign / liberty.sc2campaign）不在本工程的依赖链里，
+    直接引用 UmojanLabMicrobot、UmojanLabWarbotDeath、ARESPortrait、
+    Microbot_AttackLaunch 这些 ID 会变成悬空引用，甚至让整份文件加载失败。
+    所以我把它们的定义（模型路径、音效资产、炮塔参数）原样复制成自己的条目。
+
+    ============================================================
+    原版对照（复制来源）
+    ============================================================
+    CUnit UmojanLabMicrobot
+        Radius .75 / Life 50 / Armor 0 / Speed 2.25 / Sight 11
+        Armored + Mechanical / 造价 50 矿 / RepairTime 41.667
+        Abil: stop, attack, move / Weapon: UmojanLabMicrobot (Turret=Warbot)
+    CWeaponLegacy UmojanLabMicrobot
+        Period .8608 / DamagePoint .05 / Backswing .75 / 伤害 5
+    CModel UmojanLabMicrobot
+        parent=Unit, Assets\Units\Terran\ARES\ARES.m3, Scale 0.47
+    CModel UmojanLabWarbotDeath
+        parent=UnitDeath, Assets\Units\Terran\ARESDeathC\ARESDeathC.m3
+        LowQualityModel=TerranLargeUnitDeathLow
+    CModel UmojanLabWarbotAttackImpact
+        parent=ImpactFX, Assets\Effects\Terran\ThorArmMissileImpact\ThorArmMissileImpact.m3
+    CActorUnit UmojanLabMicrobot
+        parent=GenericUnitStandardNoAutoSoundLinks
+        DeathArray=UmojanLabWarbotDeath / AnimGroupApply C / DeathActorModelLow=UnitDeathModel
+        BarOffset 40 / NameOffset 40 / GlossaryAnim Stand,C
+        三个 Suppress UnitFlags / 图标 ares + warbot 线框
+    CActorAction UmojanLabMicrobotAttack
+        parent=GenericAttack, LaunchAssets 音效, ImpactMap 模型 + Flesh 血花
+    CActorModel AttackLeft / AttackRight
+        ThorHandGunAttackLaunch, 挂 SOpAttachWeapon / SOpAttachWeapon01
+    CTurret Warbot (parent=FreeRotate)
+        Idle=ResetIfMoving, YawArc 119.9926, YawRate 360, YawIdleRate 360
+
+    ============================================================
+    与模板的差异
+    ============================================================
+    1. 武器换成 SecurityBot@Gun：周期 0.5 秒 / 抬手 0.2 秒 / 每发 8 点伤害
+    2. 命中时给自己叠一层攻速（10 层上限，每层 x1.07，停火后每秒掉 1 层）
+    3. 模型、死亡、音效、炮塔全部定义成本文件内的独立条目，不引用战役 ID
+-->
+    <!-- ============================================================
+         A. 武器
+         ============================================================ -->
+    <CWeaponLegacy id="SecurityBot@Gun">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-infantryweaponslevel0.dds"/>
+        <DisplayEffect value="SecurityBot@Damage"/>
+        <TargetFilters value="Visible;Missile,Stasis,Dead,Hidden,Invulnerable"/>
+        <Range value="6"/>
+        <Period value="0.5"/>
+        <DamagePoint value="0.2"/>
+        <Backswing value="0.2"/>
+        <Effect value="SecurityBot@AttackSet"/>
+    </CWeaponLegacy>
+    <!-- ============================================================-->
+    <!--         D. 音效（复制 Microbot_AttackLaunch / UmojanLab 死亡爆炸音）-->
+    <!--         不挂 parent，字段全部显式写，避免依赖未知模板-->
+    <!--         ============================================================ -->
+    <CSound id="SecurityBot@AttackImpact" parent="Combat">
+        <EditorCategories value="Race:Terran"/>
+        <AssetArray File="Assets\Sounds\Terran\SharedEffects\Explosions\Terran_ExplosionSmall0.wav" FacialGroup=""/>
+        <AssetArray File="Assets\Sounds\Terran\SharedEffects\Explosions\Terran_ExplosionSmall1.wav" FacialGroup=""/>
+        <AssetArray File="Assets\Sounds\Terran\SharedEffects\Explosions\Terran_ExplosionSmall2.wav" FacialGroup=""/>
+        <AssetArray File="Assets\Sounds\Terran\SharedEffects\Explosions\Terran_ExplosionSmall3.wav" FacialGroup=""/>
+        <AssetArray File="Assets\Sounds\Terran\SharedEffects\Explosions\Terran_ExplosionSmall4.wav" FacialGroup=""/>
+        <AssetArray File="Assets\Sounds\Terran\SharedEffects\Explosions\Terran_ExplosionSmall5.wav" FacialGroup=""/>
+        <AssetArray File="Assets\Sounds\Terran\SharedEffects\Explosions\Terran_ExplosionSmall6.wav" FacialGroup=""/>
+        <AssetArray File="Assets\Sounds\Terran\SharedEffects\Explosions\Terran_ExplosionSmall7.wav" FacialGroup=""/>
+        <AssetArray File="Assets\Sounds\Terran\SharedEffects\Explosions\Terran_ExplosionSmall8.wav" FacialGroup=""/>
+        <AssetArray File="Assets\Sounds\Terran\SharedEffects\Explosions\Terran_ExplosionSmall9.wav" FacialGroup=""/>
+        <DupeDestroyCount value="3"/>
+        <DupeMaximumMethod value="Replace"/>
+        <Pitch value="12.000000,18.000000"/>
+        <Volume value="-25.000000,-20.000000"/>
+        <VolumeRolloffPoints Distance="10.000000"/>
+        <VolumeRolloffPoints Distance="20.000000" Volume="-96.000000"/>
+    </CSound>
+    <CSound id="SecurityBot@AttackLaunch" parent="Combat">
+        <EditorCategories value="Race:Terran"/>
+        <AssetArray File="Assets\Sounds\Microbot_AttackLaunch1.wav" FacialGroup=""/>
+        <AssetArray File="Assets\Sounds\Microbot_AttackLaunch2.wav" FacialGroup=""/>
+        <AssetArray File="Assets\Sounds\Microbot_AttackLaunch3.wav" FacialGroup=""/>
+        <AssetArray File="Assets\Sounds\Microbot_AttackLaunch4.wav" FacialGroup=""/>
+        <AssetArray File="Assets\Sounds\Microbot_AttackLaunch5.wav" FacialGroup=""/>
+        <AssetArray File="Assets\Sounds\Microbot_AttackLaunch6.wav" FacialGroup=""/>
+        <DupeDestroyCount value="4"/>
+        <DupeMaximumMethod value="Replace"/>
+        <!--<DupeMuteCount value="3"/>-->
+        <!--<DupeRepeatCount value="1"/>-->
+        <!--<DupeThresholdFadeTime value="1"/>-->
+        <Pitch value="-13.000000,-2.000000"/>
+        <Volume value="-14.000000,-8.000000"/>
+        <VolumeRolloffPoints Distance="10.000000"/>
+        <VolumeRolloffPoints Distance="25.000000" Volume="-96.000000"/>
+    </CSound>
+    <!-- ============================================================
+         J. DataCollection
+         作用是让 SecurityBot@Gun / @AttackSet / @Damage / @AttackAction …
+         这些 @ 派生对象在数据编辑器里归到 SecurityBot 一个节点下面显示。
+
+         写法照工程现有习惯：单位也用 CDataCollectionAbil 登记
+         （GasTurret / ProximityMine / MobileDefensiveBot 都是这么写的），
+         只有 Modified 那种特殊集合才用 CDataCollectionUnit。
+
+         配套文本（同步写进本地化文件）：
+             GameStrings.txt    DataCollection/Name/SecurityBot=Security Bot
+             ObjectStrings.txt  DataCollection/EditorPrefix/SecurityBot=Unit -
+         ============================================================ -->
+    <CDataCollectionAbil id="SecurityBot">
+        <EditorCategories value="DataGroup:Unit,DataFamily:Campaign,Race:Terran,ObjectType:Unit"/>
+    </CDataCollectionAbil>
+    <!-- ============================================================-->
+    <!--         G. 炮塔-->
+    <!--         CTurret 的 id 必须叫 Warbot —— 这个名字要和模型里的炮塔节点对应，-->
+    <!--         随便改名（比如改成 SecurityBot@Turret）会导致炮塔找不到、开火时不转向。-->
+    <!--         CActorTurret 的 id 可以自由命名（base 里 SiegeTank 的演算体叫 SiegeTankTurret），-->
+    <!--         它的绑定靠 TurretEnable.<单位ID> 这条事件。-->
+    <!--         ============================================================ -->
+    <CTurret id="SecurityBot@Turret" parent="FreeRotate">
+        <Idle value="ResetIfMoving"/>
+        <YawArc value="180"/>
+        <YawRate value="360"/>
+        <YawIdleRate value="360"/>
+    </CTurret>
+    <!-- ============================================================-->
+    <!--         H. 单位（数值全部照抄 UmojanLabMicrobot，只换武器）-->
+    <!--         ============================================================ -->
+    <CUnit id="SecurityBot">
+        <DeathRevealRadius value="3"/>
+        <Race value="Terr"/>
+        <FlagArray index="UseLineOfSight" value="1"/>
+        <FlagArray index="TurnBeforeMove" value="1"/>
+        <PlaneArray index="Ground" value="1"/>
+        <Collide index="Ground" value="1"/>
+        <Collide index="Small" value="1"/>
+        <Attributes index="Armored" value="1"/>
+        <Attributes index="Mechanical" value="1"/>
+        <LifeStart value="50"/>
+        <LifeMax value="50"/>
+        <LifeArmorName value="Unit/LifeArmorName/TerranVehiclePlating"/>
+        <Speed value="2.25"/>
+        <Acceleration value="1000"/>
+        <LateralAcceleration value="46.0625"/>
+        <Sight value="11"/>
+        <CostResource index="Minerals" value="50"/>
+        <RepairTime value="41.667"/>
+        <AttackTargetPriority value="20"/>
+        <DamageDealtXP value="1"/>
+        <DamageTakenXP value="1"/>
+        <KillXP value="30"/>
+        <Radius value="0.75"/>
+        <InnerRadius value="0.5"/>
+        <CargoSize value="1"/>
+        <ScoreMake value="150"/>
+        <ScoreKill value="300"/>
+        <SubgroupPriority value="14"/>
+        <AbilArray Link="stop"/>
+        <AbilArray Link="attack"/>
+        <AbilArray Link="move"/>
+        <WeaponArray Link="SecurityBot@Gun" Turret="SecurityBot@Turret"/>
+        <BehaviorArray Link="SecurityBot@Decay"/>
+        <CardLayouts>
+            <LayoutButtons Face="Move" Type="AbilCmd" AbilCmd="move,Move" Row="0" Column="0"/>
+            <LayoutButtons Face="Stop" Type="AbilCmd" AbilCmd="stop,Stop" Row="0" Column="1"/>
+            <LayoutButtons Face="MoveHoldPosition" Type="AbilCmd" AbilCmd="move,HoldPos" Row="0" Column="2"/>
+            <LayoutButtons Face="MovePatrol" Type="AbilCmd" AbilCmd="move,Patrol" Row="0" Column="3"/>
+            <LayoutButtons Face="Attack" Type="AbilCmd" AbilCmd="attack,Execute" Row="0" Column="4"/>
+        </CardLayouts>
+        <EditorCategories value="ObjectType:Unit,ObjectFamily:Campaign"/>
+        <GlossaryCategory value="Unit/Category/TerranUnits"/>
+        <GlossaryPriority value="470"/>
+        <Fidget>
+            <ChanceArray index="Anim" value="33"/>
+            <ChanceArray index="Idle" value="33"/>
+            <ChanceArray index="Turn" value="33"/>
+        </Fidget>
+        <StationaryTurningRate value="360"/>
+        <TurningRate value="360"/>
+    </CUnit>
+    <CBehaviorBuff id="SecurityBot@Ramp">
+        <InfoFlags index="Hidden" value="1"/>
+        <InfoIcon value="Assets\Textures\btn-upgrade-terran-infantryweaponslevel0.dds"/>
+        <EditorCategories value="Race:Terran"/>
+        <BuffFlags index="RefreshStack" value="1"/>
+        <MaxStackCount value="10"/>
+        <Modification AttackSpeedMultiplier="1.07"/>
+    </CBehaviorBuff>
+    <!-- ============================================================
+         开火标记行为：每次开火挂 2 秒，用于判定"是否还在开火"
+         没有任何加成，纯粹是给验证器看的
+         ============================================================ -->
+    <CBehaviorBuff id="SecurityBot@Attacking">
+        <InfoFlags index="Hidden" value="1"/>
+        <EditorCategories value="Race:Terran"/>
+        <Duration value="2"/>
+    </CBehaviorBuff>
+    <!-- ============================================================
+         C. 逐层衰减：每秒摘 1 层，身上有开火标记时不摘
+         ============================================================ -->
+    <CBehaviorBuff id="SecurityBot@Decay">
+        <InfoFlags index="Hidden" value="1"/>
+        <EditorCategories value="Race:Terran"/>
+        <Period value="1"/>
+        <PeriodicEffect value="SecurityBot@RampRB"/>
+    </CBehaviorBuff>
+    <!-- 死亡模型 Events 用到的音效：从虫群之心战役 SoundData 复制而来，
+         原版这些 id 只存在于战役数据，本工程依赖链里没有，必须自带定义 -->
+    <CSound id="UmojanLab_SentryBot_DeathExplosion_Init">
+        <AssetArray File="Assets\Sounds\SentryBot_DeathExplosion_1.wav" FacialGroup=""/>
+        <AssetArray File="Assets\Sounds\SentryBot_DeathExplosion_2.wav" FacialGroup=""/>
+        <AssetArray File="Assets\Sounds\SentryBot_DeathExplosion_3.wav" FacialGroup=""/>
+        <AssetArray File="Assets\Sounds\SentryBot_DeathExplosion_4.wav" FacialGroup=""/>
+        <AssetArray File="Assets\Sounds\SentryBot_DeathExplosion_5.wav" FacialGroup=""/>
+        <Flags index="Ignorable" value="0"/>
+        <Category value="Combat"/>
+        <Pitch value="-3.000000,0.000000"/>
+        <Volume value="-7.000000,-5.000000"/>
+        <VolumeRolloffPoints Distance="12.000000"/>
+        <VolumeRolloffPoints Distance="25.000000" Volume="-96.000000"/>
+    </CSound>
+    <CSound id="UmojanLab_SentryBot_DeathExplosion_Sec">
+        <AssetArray File="Assets\Sounds\SentryBot_DeathExplosion_1a.wav" FacialGroup=""/>
+        <AssetArray File="Assets\Sounds\SentryBot_DeathExplosion_2a.wav" FacialGroup=""/>
+        <AssetArray File="Assets\Sounds\SentryBot_DeathExplosion_3a.wav" FacialGroup=""/>
+        <AssetArray File="Assets\Sounds\SentryBot_DeathExplosion_4a.wav" FacialGroup=""/>
+        <AssetArray File="Assets\Sounds\SentryBot_DeathExplosion_5a.wav" FacialGroup=""/>
+        <Flags index="Ignorable" value="0"/>
+        <Category value="Combat"/>
+        <Pitch value="-3.000000,0.000000"/>
+        <Volume value="-9.000000,-6.000000"/>
+        <VolumeRolloffPoints Distance="12.000000"/>
+        <VolumeRolloffPoints Distance="25.000000" Volume="-96.000000"/>
+    </CSound>
+    <CSound id="UmojanLab_SentryBot_DeathExplosion_DebrisFlyUp">
+        <AssetArray File="Assets\Sounds\SentryBot_ExploFireTrail_Up_1.wav" FacialGroup=""/>
+        <AssetArray File="Assets\Sounds\SentryBot_ExploFireTrail_Up_2.wav" FacialGroup=""/>
+        <AssetArray File="Assets\Sounds\SentryBot_ExploFireTrail_Up_3.wav" FacialGroup=""/>
+        <Pitch value="-3.000000,0.000000"/>
+        <Volume value="-4.000000,-2.000000"/>
+        <VolumeRolloffPoints Distance="12.000000"/>
+        <VolumeRolloffPoints Distance="25.000000" Volume="-96.000000"/>
+    </CSound>
+    <CSound id="UmojanLab_SentryBot_DeathExplosion_DebrisFly">
+        <AssetArray File="Assets\Sounds\SentryBot_ExploFireTrail_1.wav" FacialGroup=""/>
+        <AssetArray File="Assets\Sounds\SentryBot_ExploFireTrail_2.wav" FacialGroup=""/>
+        <AssetArray File="Assets\Sounds\SentryBot_ExploFireTrail_3.wav" FacialGroup=""/>
+        <Pitch value="-3.000000,0.000000"/>
+        <Volume value="-4.000000,-2.000000"/>
+        <VolumeRolloffPoints Distance="12.000000"/>
+        <VolumeRolloffPoints Distance="25.000000" Volume="-96.000000"/>
+    </CSound>
+    <CSound id="UmojanLab_CrashingMetal_Junk">
+        <AssetArray File="Assets\Sounds\Metal_Junk_1.wav" FacialGroup=""/>
+        <AssetArray File="Assets\Sounds\Metal_Junk_4.wav" FacialGroup=""/>
+        <AssetArray File="Assets\Sounds\Metal_Junk_5.wav" FacialGroup=""/>
+        <AssetArray File="Assets\Sounds\Metal_Junk_6.wav" FacialGroup=""/>
+        <Pitch value="-8.000000,-4.000000"/>
+        <Chance value="50"/>
+        <Volume value="-23.000000,-18.000000"/>
+        <Category value="Combat"/>
+    </CSound>
+</Catalog>

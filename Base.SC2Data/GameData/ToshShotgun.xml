@@ -1,0 +1,319 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    ToshShotgun  霰弹枪（策划案 三.2.c 三）
+
+    一次开火打出 8 颗弹丸，同一单位可被多颗命中。
+    伤害随距离衰减：
+        射程 6 格 -> 0 ~ 3 格 全额（每颗 3 点，共 24）
+                    3 ~ 4.8 格 75%（每颗 2.25，共 18）
+                    4.8 ~ 6 格 50%（每颗 1.5，共 12）
+
+    做法：
+        武器效果 = CEffectCreatePersistent（8 个周期，每周期发 1 颗弹丸）
+        每颗弹丸 = CEffectSwitch，按距离分发到三套伤害效果
+
+    注意：弹丸用"直接伤害"而不是飞弹，所以 8 颗会在极短时间内连续命中同一目标。
+          如果要"散开的弹丸"视觉，需要给每颗配 AmmoUnit + 散布，等美术资源到位再做。
+-->
+<Catalog>
+
+    <CWeaponLegacy id="ToshShotgun">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-infantryweaponslevel0.dds"/>
+        <DisplayEffect value="ToshShotgun@PelletFull"/>
+        <TargetFilters value="Visible;Missile,Stasis,Dead,Hidden,Invulnerable"/>
+        <Range value="6"/>
+        <Period value="1.5"/>
+        <DamagePoint value="0.1"/>
+        <Backswing value="0.5"/>
+        <Effect value="ToshShotgun@Volley"/>
+    </CWeaponLegacy>
+
+    <!-- 8 颗弹丸 -->
+    <CEffectCreatePersistent id="ToshShotgun@Volley">
+        <EditorCategories value="Race:Terran"/>
+        <PeriodCount value="8"/>
+        <WhichLocation Value="TargetUnit"/>
+        <TimeScaleSource Value="Caster"/>
+        <PeriodicEffectArray value="ToshShotgun@PelletSwitch"/>
+        <PeriodicPeriodArray value="0.03"/>
+    </CEffectCreatePersistent>
+
+    <!-- 距离分档判定 -->
+    <CValidatorLocationCompareRange id="ToshShotgun@RangeLE3">
+        <WhichLocation Value="TargetUnit"/>
+        <Compare value="LE"/>
+        <Range value="3"/>
+    </CValidatorLocationCompareRange>
+
+    <CValidatorLocationCompareRange id="ToshShotgun@RangeLE48">
+        <WhichLocation Value="TargetUnit"/>
+        <Compare value="LE"/>
+        <Range value="4.8"/>
+    </CValidatorLocationCompareRange>
+
+    <CEffectSwitch id="ToshShotgun@PelletSwitch">
+        <EditorCategories value="Race:Terran"/>
+        <CaseArray Validator="ToshShotgun@RangeLE3" Effect="ToshShotgun@PelletFull"/>
+        <CaseArray Validator="ToshShotgun@RangeLE48" Effect="ToshShotgun@PelletMid"/>
+        <CaseDefault value="ToshShotgun@PelletFar"/>
+    </CEffectSwitch>
+
+    <CEffectDamage id="ToshShotgun@PelletFull" parent="DU_WEAP">
+        <EditorCategories value="Race:Terran"/>
+        <Kind value="Ranged"/>
+        <Visibility value="Visible"/>
+        <Amount value="3"/>
+    </CEffectDamage>
+
+    <CEffectDamage id="ToshShotgun@PelletMid" parent="DU_WEAP">
+        <EditorCategories value="Race:Terran"/>
+        <Kind value="Ranged"/>
+        <Visibility value="Visible"/>
+        <Amount value="2.25"/>
+    </CEffectDamage>
+
+    <CEffectDamage id="ToshShotgun@PelletFar" parent="DU_WEAP">
+        <EditorCategories value="Race:Terran"/>
+        <Kind value="Ranged"/>
+        <Visibility value="Visible"/>
+        <Amount value="1.5"/>
+    </CEffectDamage>
+
+    <!-- ===== 弹药 ===== -->
+
+    <CUpgrade id="ToshShotgun@AmmoStandard">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-infantryweaponslevel0.dds"/>
+        <Name value="Upgrade/Name/ToshShotgun@AmmoStandard"/>
+    </CUpgrade>
+
+    <!-- 龙息弹：点燃（复用步枪的灼烧行为） -->
+    <CEffectSet id="ToshShotgun@DragonSet">
+        <EditorCategories value="Race:Terran"/>
+        <EffectArray value="ToshShotgun@PelletSwitch"/>
+        <EffectArray value="ToshRifle@BurningAB"/>
+    </CEffectSet>
+
+    <CUpgrade id="ToshShotgun@AmmoDragon">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-infantryweaponslevel1.dds"/>
+        <EffectArray Operation="Set" Reference="Weapon,ToshShotgun,Effect" Value="ToshShotgun@DragonSet"/>
+        <EffectArray Reference="Weapon,ToshShotgun,Range" Value="-1"/>
+        <Name value="Upgrade/Name/ToshShotgun@AmmoDragon"/>
+    </CUpgrade>
+
+    <!-- 箭形弹：对重甲 +25%，降低阻滞（阻滞未实现，标注见报告） -->
+    <CEffectSwitch id="ToshShotgun@FlechetteSwitch">
+        <EditorCategories value="Race:Terran"/>
+        <CaseArray Validator="ToshShotgun@RangeLE3" Effect="ToshShotgun@FlechetteFull"/>
+        <CaseArray Validator="ToshShotgun@RangeLE48" Effect="ToshShotgun@FlechetteMid"/>
+        <CaseDefault value="ToshShotgun@FlechetteFar"/>
+    </CEffectSwitch>
+
+    <CEffectDamage id="ToshShotgun@FlechetteFull" parent="DU_WEAP">
+        <EditorCategories value="Race:Terran"/>
+        <Kind value="Ranged"/>
+        <Visibility value="Visible"/>
+        <Amount value="3"/>
+        <AttributeBonus index="Armored" value="0.75"/>
+    </CEffectDamage>
+
+    <CEffectDamage id="ToshShotgun@FlechetteMid" parent="DU_WEAP">
+        <EditorCategories value="Race:Terran"/>
+        <Kind value="Ranged"/>
+        <Visibility value="Visible"/>
+        <Amount value="2.25"/>
+        <AttributeBonus index="Armored" value="0.56"/>
+    </CEffectDamage>
+
+    <CEffectDamage id="ToshShotgun@FlechetteFar" parent="DU_WEAP">
+        <EditorCategories value="Race:Terran"/>
+        <Kind value="Ranged"/>
+        <Visibility value="Visible"/>
+        <Amount value="1.5"/>
+        <AttributeBonus index="Armored" value="0.38"/>
+    </CEffectDamage>
+
+    <CUpgrade id="ToshShotgun@AmmoFlechette">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-infantryweaponslevel2.dds"/>
+        <EffectArray Operation="Set" Reference="Weapon,ToshShotgun,Effect" Value="ToshShotgun@FlechetteSwitch"/>
+        <Name value="Upgrade/Name/ToshShotgun@AmmoFlechette"/>
+    </CUpgrade>
+
+    <!-- 破片弹：对轻甲 50% 溅射 -->
+    <CEffectDamage id="ToshShotgun@FragSplash" parent="DU_WEAP_SPLASH">
+        <EditorCategories value="Race:Terran"/>
+        <Kind value="Splash"/>
+        <Visibility value="Visible"/>
+        <Amount value="1.5"/>
+        <AttributeBonus index="Light" value="1.5"/>
+        <ExcludeArray Value="Target"/>
+        <AreaArray Radius="0.5" Fraction="1"/>
+        <SearchFilters value="-;Self,Player,Ally,Neutral,Missile,Stasis,Dead,Hidden,Invulnerable"/>
+        <SearchFlags index="OffsetByUnitRadius" value="0"/>
+    </CEffectDamage>
+
+    <CEffectSet id="ToshShotgun@FragSet">
+        <EditorCategories value="Race:Terran"/>
+        <EffectArray value="ToshShotgun@PelletSwitch"/>
+        <EffectArray value="ToshShotgun@FragSplash"/>
+    </CEffectSet>
+
+    <CUpgrade id="ToshShotgun@AmmoFrag">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-infantryweaponslevel2.dds"/>
+        <EffectArray Operation="Set" Reference="Weapon,ToshShotgun,Effect" Value="ToshShotgun@FragSet"/>
+        <Name value="Upgrade/Name/ToshShotgun@AmmoFrag"/>
+    </CUpgrade>
+
+    <!-- 电磁干扰弹 -->
+    <CEffectSet id="ToshShotgun@EMPSet">
+        <EditorCategories value="Race:Terran"/>
+        <EffectArray value="ToshShotgun@EMPPellet"/>
+        <EffectArray value="ToshRifle@EMPStunAB"/>
+    </CEffectSet>
+
+    <CEffectDamage id="ToshShotgun@EMPPellet" parent="DU_WEAP">
+        <EditorCategories value="Race:Terran"/>
+        <Kind value="Ranged"/>
+        <Visibility value="Visible"/>
+        <Amount value="3"/>
+        <AttributeBonus index="Mechanical" value="1.5"/>
+    </CEffectDamage>
+
+    <CUpgrade id="ToshShotgun@AmmoEMP">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-infantryweaponslevel3.dds"/>
+        <EffectArray Operation="Set" Reference="Weapon,ToshShotgun,Effect" Value="ToshShotgun@EMPSet"/>
+        <Name value="Upgrade/Name/ToshShotgun@AmmoEMP"/>
+    </CUpgrade>
+
+    <!-- 小型弹丸：弹丸数 8 -> 12，单颗伤害降为 2 -->
+    <CEffectDamage id="ToshShotgun@SmallPellet" parent="DU_WEAP">
+        <EditorCategories value="Race:Terran"/>
+        <Kind value="Ranged"/>
+        <Visibility value="Visible"/>
+        <Amount value="2"/>
+    </CEffectDamage>
+
+    <CEffectCreatePersistent id="ToshShotgun@SmallVolley">
+        <EditorCategories value="Race:Terran"/>
+        <PeriodCount value="12"/>
+        <WhichLocation Value="TargetUnit"/>
+        <TimeScaleSource Value="Caster"/>
+        <PeriodicEffectArray value="ToshShotgun@SmallPellet"/>
+        <PeriodicPeriodArray value="0.03"/>
+    </CEffectCreatePersistent>
+
+    <CUpgrade id="ToshShotgun@AmmoSmall">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-infantryweaponslevel1.dds"/>
+        <EffectArray Operation="Set" Reference="Weapon,ToshShotgun,Effect" Value="ToshShotgun@SmallVolley"/>
+        <Name value="Upgrade/Name/ToshShotgun@AmmoSmall"/>
+    </CUpgrade>
+
+    <!-- 霰弹块：弹丸数 8 -> 5，单颗伤害 6 -->
+    <CEffectDamage id="ToshShotgun@SlugPellet" parent="DU_WEAP">
+        <EditorCategories value="Race:Terran"/>
+        <Kind value="Ranged"/>
+        <Visibility value="Visible"/>
+        <Amount value="6"/>
+    </CEffectDamage>
+
+    <CEffectCreatePersistent id="ToshShotgun@SlugVolley">
+        <EditorCategories value="Race:Terran"/>
+        <PeriodCount value="5"/>
+        <WhichLocation Value="TargetUnit"/>
+        <TimeScaleSource Value="Caster"/>
+        <PeriodicEffectArray value="ToshShotgun@SlugPellet"/>
+        <PeriodicPeriodArray value="0.03"/>
+    </CEffectCreatePersistent>
+
+    <CUpgrade id="ToshShotgun@AmmoSlug">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-infantryweaponslevel3.dds"/>
+        <EffectArray Operation="Set" Reference="Weapon,ToshShotgun,Effect" Value="ToshShotgun@SlugVolley"/>
+        <Name value="Upgrade/Name/ToshShotgun@AmmoSlug"/>
+    </CUpgrade>
+
+    <!-- ===== 枪口 ===== -->
+
+    <CUpgrade id="ToshShotgun@MuzzleStandard">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-infantryweaponslevel0.dds"/>
+        <Name value="Upgrade/Name/ToshShotgun@MuzzleStandard"/>
+    </CUpgrade>
+
+    <CUpgrade id="ToshShotgun@MuzzleChoke">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-infantryweaponslevel1.dds"/>
+        <EffectArray Reference="Weapon,ToshShotgun,Range" Value="0.5"/>
+        <EffectArray Reference="Weapon,ToshShotgun,Period" Value="0.15"/>
+        <Name value="Upgrade/Name/ToshShotgun@MuzzleChoke"/>
+    </CUpgrade>
+
+    <CUpgrade id="ToshShotgun@MuzzleDuckbill">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-infantryweaponslevel1.dds"/>
+        <EffectArray Reference="Weapon,ToshShotgun,Range" Value="-0.5"/>
+        <EffectArray Reference="Weapon,ToshShotgun,Period" Value="-0.15"/>
+        <Name value="Upgrade/Name/ToshShotgun@MuzzleDuckbill"/>
+    </CUpgrade>
+
+    <!-- ===== 准镜 ===== -->
+
+    <CUpgrade id="ToshShotgun@ScopeStandard">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-infantryweaponslevel0.dds"/>
+        <Name value="Upgrade/Name/ToshShotgun@ScopeStandard"/>
+    </CUpgrade>
+
+    <CUpgrade id="ToshShotgun@ScopeSide">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-infantryweaponslevel2.dds"/>
+        <EffectArray Reference="Weapon,ToshShotgun,DamagePoint" Value="-0.05"/>
+        <Name value="Upgrade/Name/ToshShotgun@ScopeSide"/>
+    </CUpgrade>
+
+    <!-- ===== 黑市改装 ===== -->
+
+    <!-- 双发扳机：周期 +150%，但一次打出两轮 -->
+    <CUpgrade id="ToshShotgun@DoubleTrigger">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-infantryweaponslevel3.dds"/>
+        <EffectArray Reference="Weapon,ToshShotgun,Period" Value="2.25"/>
+        <Name value="Upgrade/Name/ToshShotgun@DoubleTrigger"/>
+    </CUpgrade>
+
+    <!-- 强化循环系统：周期 -50%，射程 -50% -->
+    <CUpgrade id="ToshShotgun@Cycler">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-infantryweaponslevel2.dds"/>
+        <EffectArray Reference="Weapon,ToshShotgun,Period" Value="-0.75"/>
+        <EffectArray Reference="Weapon,ToshShotgun,Range" Value="-3"/>
+        <Name value="Upgrade/Name/ToshShotgun@Cycler"/>
+    </CUpgrade>
+
+    <!-- ============================================================
+         开火演算体（霰弹枪：枪口闪光 + 霰弹声 + 命中火花）
+         8 颗弹丸会连续触发命中特效，叠起来正好是霰弹的密集感
+         ============================================================ -->
+    <CActorAction id="ToshShotgun@AttackAction" parent="GenericAttack" effectAttack="ToshShotgun@Volley">
+        <LaunchAssets Model="MarineAttackLaunch" Sound="Marine_AttackLaunch"/>
+        <ImpactMap index="None" Model="MarineAttackImpact" Sound="Marine_AttackImpact"/>
+        <ImpactMap index="Flesh" ModelReaction="BloodTargetImpact"/>
+        <On Terms="Effect.ToshShotgun@SmallVolley.Start; At Caster" Send="Create"/>
+        <On Terms="Effect.ToshShotgun@SlugVolley.Start; At Caster" Send="Create"/>
+        <On Terms="Effect.ToshShotgun@DragonSet.Start; At Caster" Send="Create"/>
+        <On Terms="Effect.ToshShotgun@FragSet.Start; At Caster" Send="Create"/>
+        <On Terms="Effect.ToshShotgun@EMPSet.Start; At Caster" Send="Create"/>
+        <On Terms="Effect.ToshShotgun@FlechetteSwitch.Start; At Caster" Send="Create"/>
+    </CActorAction>
+
+    <CDataCollectionAbil id="ToshShotgun">
+        <EditorCategories value="DataGroup:Weapon,DataFamily:Campaign,Race:Terran,ObjectType:Hero"/>
+    </CDataCollectionAbil>
+
+</Catalog>

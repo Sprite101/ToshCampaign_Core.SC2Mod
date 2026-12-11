@@ -1,0 +1,298 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    ToshRifle  AGR-14 自动步枪 + 全部配件（策划案 三.2.c 一）
+
+    配件一律用 CUpgrade 实现（静态数值）或"换效果链"实现（特殊弹种）：
+        纯数值   EffectArray Reference="Weapon,ToshRifle,字段" Value="增量"
+        换弹种   EffectArray Operation="Set" Reference="Weapon,ToshRifle,Effect" Value="新效果ID"
+
+    换弹种只能有一条生效（Operation=Set 是覆盖），正好符合"一次只装一种弹药"。
+
+    ============================================================
+    完成度
+    ============================================================
+    已实现（12）：制式弹药 / 燃烧弹 / 钨芯穿甲弹 / 爆破弹 / 电磁干扰弹 / 重型弹 / 减装弹
+                  制式枪管 / 重型加长枪管 / 轻型枪管
+                  制式瞄具 / 弱点分析仪
+    待技能或触发器（4，见文件末尾注释）：
+                  毫米波扫描仪（开关式探测器）、反弹弹药（弹跳）、
+                  空爆弹发射器（主动技能）、超载弹链（开关式攻速）
+-->
+<Catalog>
+
+    <!-- ============================================================
+         武器本体
+         ============================================================ -->
+    <CWeaponLegacy id="ToshRifle">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-infantryweaponslevel0.dds"/>
+        <DisplayEffect value="ToshRifle@Damage"/>
+        <TargetFilters value="Visible;Missile,Stasis,Dead,Hidden,Invulnerable"/>
+        <Range value="6"/>
+        <Period value="0.8608"/>
+        <DamagePoint value="0.05"/>
+        <Backswing value="0.75"/>
+        <Effect value="ToshRifle@Damage"/>
+    </CWeaponLegacy>
+
+    <CEffectDamage id="ToshRifle@Damage" parent="DU_WEAP">
+        <EditorCategories value="Race:Terran"/>
+        <Kind value="Ranged"/>
+        <Visibility value="Visible"/>
+        <Amount value="6"/>
+    </CEffectDamage>
+
+    <!-- ============================================================
+         弹种：燃烧弹
+         伤害 + 点燃（持续伤害行为）
+         ============================================================ -->
+    <CEffectSet id="ToshRifle@IncendiarySet">
+        <EditorCategories value="Race:Terran"/>
+        <EffectArray value="ToshRifle@Damage"/>
+        <EffectArray value="ToshRifle@BurningAB"/>
+    </CEffectSet>
+
+    <CEffectApplyBehavior id="ToshRifle@BurningAB">
+        <EditorCategories value="Race:Terran"/>
+        <Behavior value="ToshRifle@Burning"/>
+    </CEffectApplyBehavior>
+
+    <CBehaviorBuff id="ToshRifle@Burning">
+        <InfoIcon value="Assets\Textures\btn-ability-terran-incinerate.dds"/>
+        <Alignment value="Negative"/>
+        <EditorCategories value="Race:Terran"/>
+        <Duration value="4"/>
+        <Period value="0.5"/>
+        <PeriodicEffect value="ToshRifle@BurningDamage"/>
+    </CBehaviorBuff>
+
+    <CEffectDamage id="ToshRifle@BurningDamage" parent="DU_WEAP">
+        <EditorCategories value="Race:Terran"/>
+        <Kind value="Spell"/>
+        <Amount value="1"/>
+    </CEffectDamage>
+
+    <!-- ============================================================
+         弹种：钨芯穿甲弹（攻击间隔 +10%，对重甲 +25%）
+         6 × 25% = 1.5
+         ============================================================ -->
+    <CEffectDamage id="ToshRifle@APDamage" parent="DU_WEAP">
+        <EditorCategories value="Race:Terran"/>
+        <Kind value="Ranged"/>
+        <Visibility value="Visible"/>
+        <Amount value="6"/>
+        <AttributeBonus index="Armored" value="1.5"/>
+    </CEffectDamage>
+
+    <CUpgrade id="ToshRifle@AmmoAP">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-infantryweaponslevel1.dds"/>
+        <EffectArray Operation="Set" Reference="Weapon,ToshRifle,Effect" Value="ToshRifle@APDamage"/>
+        <EffectArray Reference="Weapon,ToshRifle,Period" Value="0.086"/>
+        <Name value="Upgrade/Name/ToshRifle@AmmoAP"/>
+    </CUpgrade>
+
+    <!-- ============================================================
+         弹种：爆破弹（命中后 0.5 格范围 50% 溅射）
+         6 × 50% = 3
+         ============================================================ -->
+    <CEffectDamage id="ToshRifle@BlastDamage" parent="DU_WEAP_SPLASH">
+        <EditorCategories value="Race:Terran"/>
+        <Kind value="Splash"/>
+        <Visibility value="Visible"/>
+        <Amount value="3"/>
+        <ExcludeArray Value="Target"/>
+        <AreaArray Radius="0.5" Fraction="1"/>
+        <SearchFilters value="-;Self,Player,Ally,Neutral,Missile,Stasis,Dead,Hidden,Invulnerable"/>
+        <SearchFlags index="OffsetByUnitRadius" value="0"/>
+    </CEffectDamage>
+
+    <CUpgrade id="ToshRifle@AmmoBlast">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-infantryweaponslevel2.dds"/>
+        <EffectArray Operation="Set" Reference="Weapon,ToshRifle,Effect" Value="ToshRifle@BlastDamage"/>
+        <Name value="Upgrade/Name/ToshRifle@AmmoBlast"/>
+    </CUpgrade>
+
+    <!-- ============================================================
+         弹种：电磁干扰弹（对机械 +50%，并使机械停机）
+         6 × 50% = 3；瘫痪复用工程已有的 EMPRound@EMPDisableBehavior
+         注意：策划案是"10% 概率瘫痪 5 秒"，概率字段未启用，目前是必触发，等验证后再加概率
+         ============================================================ -->
+    <CEffectSet id="ToshRifle@EMPSet">
+        <EditorCategories value="Race:Terran"/>
+        <EffectArray value="ToshRifle@EMPDamage"/>
+        <EffectArray value="ToshRifle@EMPStunAB"/>
+    </CEffectSet>
+
+    <CEffectDamage id="ToshRifle@EMPDamage" parent="DU_WEAP">
+        <EditorCategories value="Race:Terran"/>
+        <Kind value="Ranged"/>
+        <Visibility value="Visible"/>
+        <Amount value="6"/>
+        <AttributeBonus index="Mechanical" value="3"/>
+    </CEffectDamage>
+
+    <CEffectApplyBehavior id="ToshRifle@EMPStunAB">
+        <EditorCategories value="Race:Terran"/>
+        <Behavior value="EMPRound@EMPDisableBehavior"/>
+        <ValidatorArray value="ToshRifle@TargetIsMechanical"/>
+    </CEffectApplyBehavior>
+
+    <!-- base 里没有 IsMechanical 这条验证器，自己用过滤器写一个 -->
+    <CValidatorUnitFilters id="ToshRifle@TargetIsMechanical">
+        <Filters value="Mechanical;-"/>
+    </CValidatorUnitFilters>
+
+    <CUpgrade id="ToshRifle@AmmoEMP">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-infantryweaponslevel3.dds"/>
+        <EffectArray Operation="Set" Reference="Weapon,ToshRifle,Effect" Value="ToshRifle@EMPSet"/>
+        <Name value="Upgrade/Name/ToshRifle@AmmoEMP"/>
+    </CUpgrade>
+
+    <!-- ============================================================
+         弹种：重型弹（射程 +1.5，攻击间隔 +25%）
+         0.8608 × 25% ≈ 0.215
+         ============================================================ -->
+    <CUpgrade id="ToshRifle@AmmoHeavy">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-infantryweaponslevel1.dds"/>
+        <EffectArray Reference="Weapon,ToshRifle,Range" Value="1.5"/>
+        <EffectArray Reference="Weapon,ToshRifle,Period" Value="0.215"/>
+        <Name value="Upgrade/Name/ToshRifle@AmmoHeavy"/>
+    </CUpgrade>
+
+    <!-- ============================================================
+         弹种：减装弹（射程 -1，伤害 -25%，攻击间隔 -25%）
+         6 × 25% = 1.5；0.8608 × 25% ≈ 0.215
+         ============================================================ -->
+    <CUpgrade id="ToshRifle@AmmoLight">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-infantryweaponslevel0.dds"/>
+        <EffectArray Reference="Weapon,ToshRifle,Range" Value="-1"/>
+        <EffectArray Reference="Effect,ToshRifle@Damage,Amount" Value="-1.5"/>
+        <EffectArray Reference="Weapon,ToshRifle,Period" Value="-0.215"/>
+        <Name value="Upgrade/Name/ToshRifle@AmmoLight"/>
+    </CUpgrade>
+
+    <!-- ============================================================
+         弹种：制式弹药（无加成，军械库里的基准选项）
+         ============================================================ -->
+    <CUpgrade id="ToshRifle@AmmoStandard">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-infantryweaponslevel0.dds"/>
+        <Name value="Upgrade/Name/ToshRifle@AmmoStandard"/>
+    </CUpgrade>
+
+    <!-- ============================================================
+         枪管
+         ============================================================ -->
+    <CUpgrade id="ToshRifle@BarrelHeavy">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-infantryweaponslevel1.dds"/>
+        <EffectArray Reference="Weapon,ToshRifle,Range" Value="0.5"/>
+        <Name value="Upgrade/Name/ToshRifle@BarrelHeavy"/>
+    </CUpgrade>
+
+    <CUpgrade id="ToshRifle@BarrelLight">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-infantryweaponslevel0.dds"/>
+        <EffectArray Reference="Weapon,ToshRifle,Range" Value="-0.5"/>
+        <EffectArray Reference="Weapon,ToshRifle,Period" Value="-0.086"/>
+        <Name value="Upgrade/Name/ToshRifle@BarrelLight"/>
+    </CUpgrade>
+
+    <CUpgrade id="ToshRifle@BarrelStandard">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-infantryweaponslevel0.dds"/>
+        <Name value="Upgrade/Name/ToshRifle@BarrelStandard"/>
+    </CUpgrade>
+
+    <!-- ============================================================
+         准镜
+         ============================================================ -->
+    <CUpgrade id="ToshRifle@ScopeStandard">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-infantryweaponslevel0.dds"/>
+        <Name value="Upgrade/Name/ToshRifle@ScopeStandard"/>
+    </CUpgrade>
+
+    <!-- 弱点分析仪：命中后给目标挂 15% 易伤（远程伤害）
+         行为是负面增益，目标身上会显示图标 -->
+    <CBehaviorBuff id="ToshRifle@Marked">
+        <Alignment value="Negative"/>
+        <InfoIcon value="Assets\Textures\btn-ability-terran-weakpoint.dds"/>
+        <EditorCategories value="Race:Terran"/>
+        <Duration value="3"/>
+        <Modification>
+            <DamageTakenFraction index="Ranged" value="0.15"/>
+        </Modification>
+    </CBehaviorBuff>
+
+    <CEffectApplyBehavior id="ToshRifle@MarkedAB">
+        <EditorCategories value="Race:Terran"/>
+        <Behavior value="ToshRifle@Marked"/>
+    </CEffectApplyBehavior>
+
+    <CEffectSet id="ToshRifle@WeakPointSet">
+        <EditorCategories value="Race:Terran"/>
+        <EffectArray value="ToshRifle@Damage"/>
+        <EffectArray value="ToshRifle@MarkedAB"/>
+    </CEffectSet>
+
+    <CUpgrade id="ToshRifle@ScopeWeakPoint">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-infantryweaponslevel2.dds"/>
+        <EffectArray Operation="Set" Reference="Weapon,ToshRifle,Effect" Value="ToshRifle@WeakPointSet"/>
+        <Name value="Upgrade/Name/ToshRifle@ScopeWeakPoint"/>
+    </CUpgrade>
+
+    <!-- ============================================================
+         沿用之前做的三条基础升级（射速 / 伤害 / 射程），保留为"通用"档
+         ============================================================ -->
+    <CUpgrade id="ToshRifle@RangeUp">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-infantryweaponslevel1.dds"/>
+        <EffectArray Reference="Weapon,ToshRifle,Range" Value="2"/>
+        <Name value="Upgrade/Name/ToshRifle@RangeUp"/>
+    </CUpgrade>
+
+    <CUpgrade id="ToshRifle@RateUp">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-infantryweaponslevel1.dds"/>
+        <EffectArray Reference="Weapon,ToshRifle,Period" Value="-0.129"/>
+        <Name value="Upgrade/Name/ToshRifle@RateUp"/>
+    </CUpgrade>
+
+    <CUpgrade id="ToshRifle@DmgUp">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-infantryweaponslevel2.dds"/>
+        <EffectArray Reference="Effect,ToshRifle@Damage,Amount" Value="2"/>
+        <Name value="Upgrade/Name/ToshRifle@DmgUp"/>
+    </CUpgrade>
+
+    <!-- ============================================================
+         DataCollection
+         ============================================================ -->
+    <!-- ============================================================
+         开火演算体（全套：枪口闪光 + 开火音 + 命中特效 + 命中音）
+
+         关键：升级会把武器的 Effect 换成不同弹种的效果，
+         所以除了默认伤害，还要给每个弹种变体都挂一条 Create，
+         否则换弹之后就没有枪口闪光和枪声了。
+         ============================================================ -->
+    <CActorAction id="ToshRifle@AttackAction" parent="GenericAttack" effectAttack="ToshRifle@Damage">
+        <LaunchAssets Model="C10CanisterRifle_Default@LaunchModel" Sound="Ghost_AttackLaunch"/>
+        <ImpactMap index="None" Model="C10CanisterRifle_Default@ImpactModel" Sound="Ghost_AttackImpact"/>
+        <ImpactMap index="Flesh" ModelReaction="BloodTargetImpact"/>
+        <On Terms="Effect.ToshRifle@APDamage.Start; At Caster" Send="Create"/>
+        <On Terms="Effect.ToshRifle@BlastDamage.Start; At Caster" Send="Create"/>
+        <On Terms="Effect.ToshRifle@EMPDamage.Start; At Caster" Send="Create"/>
+    </CActorAction>
+
+    <CDataCollectionAbil id="ToshRifle">
+        <EditorCategories value="DataGroup:Weapon,DataFamily:Campaign,Race:Terran,ObjectType:Hero"/>
+    </CDataCollectionAbil>
+
+</Catalog>

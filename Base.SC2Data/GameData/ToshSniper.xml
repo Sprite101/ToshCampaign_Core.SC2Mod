@@ -1,0 +1,230 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    ToshSniper  狙击步枪（策划案 三.2.c 二）
+
+    致命区间：距离落在射程 75% ~ 85% 时伤害翻倍。
+        射程 9 格 -> 6.75 ~ 7.65 格
+        用两个 CValidatorLocationCompareRange 夹出区间，再用 CEffectSwitch 分发到两套伤害效果。
+        基础 25，区间内 50（+100%）。
+
+    配件同样用 CUpgrade；特殊弹种用 Operation="Set" 换武器效果链。
+-->
+<Catalog>
+
+    <CWeaponLegacy id="ToshSniper">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-infantryweaponslevel0.dds"/>
+        <DisplayEffect value="ToshSniper@Damage"/>
+        <TargetFilters value="Visible;Missile,Stasis,Dead,Hidden,Invulnerable"/>
+        <Range value="9"/>
+        <Period value="1.6"/>
+        <DamagePoint value="0.2"/>
+        <Backswing value="0.5"/>
+        <Effect value="ToshSniper@Switch"/>
+    </CWeaponLegacy>
+
+    <!-- 致命区间判定 -->
+    <CValidatorLocationCompareRange id="ToshSniper@RangeGE">
+        <WhichLocation Value="TargetUnit"/>
+        <Compare value="GE"/>
+        <Range value="6.75"/>
+    </CValidatorLocationCompareRange>
+
+    <CValidatorLocationCompareRange id="ToshSniper@RangeLE">
+        <WhichLocation Value="TargetUnit"/>
+        <Compare value="LE"/>
+        <Range value="7.65"/>
+    </CValidatorLocationCompareRange>
+
+    <CValidatorCombine id="ToshSniper@InSweetSpot">
+        <Type value="And"/>
+        <CombineArray value="ToshSniper@RangeGE"/>
+        <CombineArray value="ToshSniper@RangeLE"/>
+    </CValidatorCombine>
+
+    <CEffectSwitch id="ToshSniper@Switch">
+        <EditorCategories value="Race:Terran"/>
+        <CaseArray Validator="ToshSniper@InSweetSpot" Effect="ToshSniper@BonusDamage"/>
+        <CaseDefault value="ToshSniper@Damage"/>
+    </CEffectSwitch>
+
+    <CEffectDamage id="ToshSniper@Damage" parent="DU_WEAP">
+        <EditorCategories value="Race:Terran"/>
+        <Kind value="Ranged"/>
+        <Visibility value="Visible"/>
+        <Amount value="25"/>
+    </CEffectDamage>
+
+    <CEffectDamage id="ToshSniper@BonusDamage" parent="DU_WEAP">
+        <EditorCategories value="Race:Terran"/>
+        <Kind value="Ranged"/>
+        <Visibility value="Visible"/>
+        <Amount value="50"/>
+    </CEffectDamage>
+
+    <!-- ===== 弹药 ===== -->
+
+    <CUpgrade id="ToshSniper@AmmoStandard">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-infantryweaponslevel0.dds"/>
+        <Name value="Upgrade/Name/ToshSniper@AmmoStandard"/>
+    </CUpgrade>
+
+    <CEffectSet id="ToshSniper@IncendiarySet">
+        <EditorCategories value="Race:Terran"/>
+        <EffectArray value="ToshSniper@Damage"/>
+        <EffectArray value="ToshRifle@BurningAB"/>
+    </CEffectSet>
+
+    <CUpgrade id="ToshSniper@AmmoIncendiary">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-infantryweaponslevel1.dds"/>
+        <EffectArray Operation="Set" Reference="Weapon,ToshSniper,Effect" Value="ToshSniper@IncendiarySet"/>
+        <Name value="Upgrade/Name/ToshSniper@AmmoIncendiary"/>
+    </CUpgrade>
+
+    <CEffectDamage id="ToshSniper@APDamage" parent="DU_WEAP">
+        <EditorCategories value="Race:Terran"/>
+        <Kind value="Ranged"/>
+        <Visibility value="Visible"/>
+        <Amount value="25"/>
+        <AttributeBonus index="Armored" value="6.25"/>
+    </CEffectDamage>
+
+    <CUpgrade id="ToshSniper@AmmoAP">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-infantryweaponslevel1.dds"/>
+        <EffectArray Operation="Set" Reference="Weapon,ToshSniper,Effect" Value="ToshSniper@APDamage"/>
+        <EffectArray Reference="Weapon,ToshSniper,Period" Value="0.16"/>
+        <Name value="Upgrade/Name/ToshSniper@AmmoAP"/>
+    </CUpgrade>
+
+    <CEffectDamage id="ToshSniper@BlastDamage" parent="DU_WEAP_SPLASH">
+        <EditorCategories value="Race:Terran"/>
+        <Kind value="Splash"/>
+        <Visibility value="Visible"/>
+        <Amount value="12.5"/>
+        <ExcludeArray Value="Target"/>
+        <AreaArray Radius="0.5" Fraction="1"/>
+        <SearchFilters value="-;Self,Player,Ally,Neutral,Missile,Stasis,Dead,Hidden,Invulnerable"/>
+        <SearchFlags index="OffsetByUnitRadius" value="0"/>
+    </CEffectDamage>
+
+    <CUpgrade id="ToshSniper@AmmoBlast">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-infantryweaponslevel2.dds"/>
+        <EffectArray Operation="Set" Reference="Weapon,ToshSniper,Effect" Value="ToshSniper@BlastDamage"/>
+        <Name value="Upgrade/Name/ToshSniper@AmmoBlast"/>
+    </CUpgrade>
+
+    <CEffectSet id="ToshSniper@EMPSet">
+        <EditorCategories value="Race:Terran"/>
+        <EffectArray value="ToshSniper@EMPDamage"/>
+        <EffectArray value="ToshRifle@EMPStunAB"/>
+    </CEffectSet>
+
+    <CEffectDamage id="ToshSniper@EMPDamage" parent="DU_WEAP">
+        <EditorCategories value="Race:Terran"/>
+        <Kind value="Ranged"/>
+        <Visibility value="Visible"/>
+        <Amount value="25"/>
+        <AttributeBonus index="Mechanical" value="12.5"/>
+    </CEffectDamage>
+
+    <CUpgrade id="ToshSniper@AmmoEMP">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-infantryweaponslevel3.dds"/>
+        <EffectArray Operation="Set" Reference="Weapon,ToshSniper,Effect" Value="ToshSniper@EMPSet"/>
+        <Name value="Upgrade/Name/ToshSniper@AmmoEMP"/>
+    </CUpgrade>
+
+    <CEffectSet id="ToshSniper@MarkerSet">
+        <EditorCategories value="Race:Terran"/>
+        <EffectArray value="ToshSniper@Damage"/>
+        <EffectArray value="ToshRifle@MarkedAB"/>
+    </CEffectSet>
+
+    <CUpgrade id="ToshSniper@AmmoMarker">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-infantryweaponslevel2.dds"/>
+        <EffectArray Operation="Set" Reference="Weapon,ToshSniper,Effect" Value="ToshSniper@MarkerSet"/>
+        <Name value="Upgrade/Name/ToshSniper@AmmoMarker"/>
+    </CUpgrade>
+
+    <!-- 穿刺弹：文档要求"命中小型目标后方的单位"，需要沿弹道搜索，属触发器级，这里退化为 +1 射程 -->
+    <CUpgrade id="ToshSniper@AmmoPierce">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-infantryweaponslevel3.dds"/>
+        <EffectArray Reference="Weapon,ToshSniper,Range" Value="1"/>
+        <Name value="Upgrade/Name/ToshSniper@AmmoPierce"/>
+    </CUpgrade>
+
+    <!-- ===== 枪管 ===== -->
+
+    <CUpgrade id="ToshSniper@BarrelHeavy">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-infantryweaponslevel1.dds"/>
+        <EffectArray Reference="Weapon,ToshSniper,Range" Value="1"/>
+        <EffectArray Reference="Weapon,ToshSniper,Period" Value="0.32"/>
+        <Name value="Upgrade/Name/ToshSniper@BarrelHeavy"/>
+    </CUpgrade>
+
+    <CUpgrade id="ToshSniper@BarrelLight">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-infantryweaponslevel0.dds"/>
+        <EffectArray Reference="Weapon,ToshSniper,Range" Value="-0.5"/>
+        <EffectArray Reference="Weapon,ToshSniper,Period" Value="-0.16"/>
+        <Name value="Upgrade/Name/ToshSniper@BarrelLight"/>
+    </CUpgrade>
+
+    <CUpgrade id="ToshSniper@BarrelStandard">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-infantryweaponslevel0.dds"/>
+        <Name value="Upgrade/Name/ToshSniper@BarrelStandard"/>
+    </CUpgrade>
+
+    <!-- ===== 准镜 ===== -->
+
+    <CUpgrade id="ToshSniper@ScopeStandard">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-infantryweaponslevel0.dds"/>
+        <Name value="Upgrade/Name/ToshSniper@ScopeStandard"/>
+    </CUpgrade>
+
+    <!-- 激光测距器：缩短瞄准时间 -->
+    <CUpgrade id="ToshSniper@ScopeRangefinder">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-infantryweaponslevel2.dds"/>
+        <EffectArray Reference="Weapon,ToshSniper,DamagePoint" Value="-0.12"/>
+        <Name value="Upgrade/Name/ToshSniper@ScopeRangefinder"/>
+    </CUpgrade>
+
+    <!-- ===== 黑市改装：精调弹药（把致命区间向外扩张 1 格）===== -->
+
+    <CUpgrade id="ToshSniper@TunedAmmo">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-infantryweaponslevel3.dds"/>
+        <EffectArray Reference="Validator,ToshSniper@RangeGE,Range" Value="-1"/>
+        <EffectArray Reference="Validator,ToshSniper@RangeLE,Range" Value="1"/>
+        <Name value="Upgrade/Name/ToshSniper@TunedAmmo"/>
+    </CUpgrade>
+
+    <!-- ============================================================
+         开火演算体（狙击枪：枪口闪光 + 狙击音 + 命中特效 + 命中音）
+         致命区间用的是另一套伤害效果，所以也要挂 Create
+         ============================================================ -->
+    <CActorAction id="ToshSniper@AttackAction" parent="GenericAttack" effectAttack="ToshSniper@Damage">
+        <LaunchAssets Model="GhostSnipeAttackLaunch" Sound="Ghost_SnipeLaunch"/>
+        <ImpactMap index="None" Model="MarineAttackImpact" Sound="Ghost_SnipeImpact"/>
+        <ImpactMap index="Flesh" ModelReaction="BloodTargetImpact"/>
+        <On Terms="Effect.ToshSniper@BonusDamage.Start; At Caster" Send="Create"/>
+        <On Terms="Effect.ToshSniper@APDamage.Start; At Caster" Send="Create"/>
+        <On Terms="Effect.ToshSniper@BlastDamage.Start; At Caster" Send="Create"/>
+        <On Terms="Effect.ToshSniper@EMPDamage.Start; At Caster" Send="Create"/>
+    </CActorAction>
+
+    <CDataCollectionAbil id="ToshSniper">
+        <EditorCategories value="DataGroup:Weapon,DataFamily:Campaign,Race:Terran,ObjectType:Hero"/>
+    </CDataCollectionAbil>
+
+</Catalog>

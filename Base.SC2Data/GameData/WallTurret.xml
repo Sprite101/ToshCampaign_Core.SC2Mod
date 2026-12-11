@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    WallTurret  墙壁炮塔（策划案 二、4）
+
+    设计需求：类似宝箱怪，平时伪装成地形，敌人靠近时从地形里钻出并开火。
+
+    ============================================================
+    实现思路
+    ============================================================
+    不做单位变形（morph），用一个单位 + 一个"伪装"行为完成，改动面最小：
+
+      WallTurret@Hidden（永久行为）
+          ├ AbilLinkDisableArray = attack      伪装期间不能攻击
+          └ actor: ModelSwap MissileTurretBase 换成只有底座、没有炮管的样子
+
+      WallTurret@Reveal（自动施放的无目标技能）
+          ├ AutoCast + AutoCastRange 3.5
+          ├ AutoCastFilters 只对敌方可见单位生效
+          └ 效果：把自己身上的 @Hidden 移除
+
+      移除 @Hidden 后：attack 恢复可用 + actor 换回 MissileTurret 完整模型 + 播一出世动画
+
+    为什么不用行为周期搜索：那样需要把"检测到敌人"转成"对自己生效"，
+    要经过 CEffectEnumArea → 目标单位，绕一圈；自动施放的无目标技能天然就是"对自己"，
+    而且工程里 ProximityMine@Activate 已经验证过这条路（AutoCast + AutoCastRange 1.5）。
+
+    ============================================================
+    资产全部来自 Liberty，逐项确认过存在
+    ============================================================
+        CModel  MissileTurret / MissileTurretBase / MissileTurretDeath
+        CSound  MissileTurret_AttackLaunch / MissileTurret_AttackImpact
+                MissileTurret_Explode / Terran_BuildingPlacement
+        CTurret MissileTurret（直接用 base 的，不再自己定义 —— 避免上次踩的
+                炮塔命名坑：TurretEnable 的参数必须是 CTurret 的 id）
+-->
+<Catalog>
+
+    <!-- ============================================================
+         A. 武器
+         ============================================================ -->
+    <CWeaponLegacy id="WallTurret@Gun">
+        <EditorCategories value="Race:Terran"/>
+        <Icon value="Assets\Textures\btn-upgrade-terran-vehicleweaponslevel0.dds"/>
+        <DisplayEffect value="WallTurret@Damage"/>
+        <TargetFilters value="Visible;Missile,Stasis,Dead,Hidden,Invulnerable"/>
+        <Range value="7"/>
+        <Period value="1.2"/>
+        <DamagePoint value="0.15"/>
+        <Backswing value="0.4"/>
+        <Effect value="WallTurret@Damage"/>
+    </CWeaponLegacy>
+
+    <CEffectDamage id="WallTurret@Damage" parent="DU_WEAP">
+        <EditorCategories value="Race:Terran"/>
+        <Kind value="Ranged"/>
+        <Visibility value="Visible"/>
+        <Amount value="15"/>
+    </CEffectDamage>
+
+    <!-- ============================================================
+         B. 伪装行为
+         只禁掉 attack 这条技能，不用 DisableAbils —— 否则 reveal 技能自己也被禁掉，永远醒不过来
+         ============================================================ -->
+    <CBehaviorBuff id="WallTurret@Hidden">
+        <InfoFlags index="Hidden" value="1"/>
+        <EditorCategories value="Race:Terran"/>
+        <Modification>
+            <AbilLinkDisableArray value="attack"/>
+        </Modification>
+    </CBehaviorBuff>
+
+    <!-- ============================================================
+         C. 苏醒：自动施放，敌人进入 3.5 格就触发
+         移除 @Hidden 后 attack 恢复、模型换回完整炮塔
+         ============================================================ -->
+    <CAbilEffectInstant id="WallTurret@Reveal">
+        <EditorCategories value="Race:Terran,AbilityorEffectType:Units"/>
+        <Effect index="0" value="WallTurret@RevealRB"/>
+        <Flags index="AutoCast" value="1"/>
+        <Flags index="AutoCastOn" value="1"/>
+        <Flags index="Transient" value="1"/>
+        <AutoCastRange value="3.5"/>
+        <AutoCastFilters value="Visible;Player,Ally,Neutral,Missile,Stasis,Dead,Hidden,Invulnerable"/>
+    </CAbilEffectInstant>
+
+    <CEffectRemoveBehavior id="WallTurret@RevealRB">
+        <EditorCategories value="Race:Terran"/>
+        <WhichUnit Value="Caster"/>
+        <BehaviorLink value="WallTurret@Hidden"/>
+    </CEffectRemoveBehavior>
+
+    <!-- ============================================================
+         D. 开火演算体
+         ============================================================ -->
+    <CActorAction id="WallTurret@AttackAction" parent="GenericAttack" effectAttack="WallTurret@Damage">
+        <LaunchAssets Model="MarineAttackLaunch" Sound="MissileTurret_AttackLaunch"/>
+        <ImpactMap index="None" Model="MarineAttackImpact" Sound="MissileTurret_AttackImpact"/>
+        <ImpactMap index="Flesh" ModelReaction="BloodTargetImpact"/>
+    </CActorAction>
+
+    <!-- ============================================================
+         E. 炮塔演算体
+         CTurret 用的是 liberty 的 MissileTurret，所以事件参数写 TurretEnable.MissileTurret
+         ============================================================ -->
+    <CActorTurret id="WallTurret@Turret">
+        <On Terms="TurretEnable.MissileTurret" Send="Create"/>
+    </CActorTurret>
+
+    <!-- ============================================================
+         F. 单位
+         静态防御建筑：不能移动、不能转向，靠炮塔转
+         ============================================================ -->
+    <CUnit id="WallTurret">
+        <DeathRevealRadius value="3"/>
+        <Race value="Terr"/>
+        <Mob value="Campaign"/>
+        <FogVisibility value="Snapshot"/>
+        <FlagArray index="Turnable" value="0"/>
+        <FlagArray index="UseLineOfSight" value="1"/>
+        <FlagArray index="TownAlert" value="1"/>
+        <FlagArray index="AIDefense" value="1"/>
+        <FlagArray index="NoPortraitTalk" value="1"/>
+        <PlaneArray index="Ground" value="1"/>
+        <Collide index="Burrow" value="1"/>
+        <Collide index="Ground" value="1"/>
+        <Collide index="Structure" value="1"/>
+        <Collide index="ForceField" value="1"/>
+        <Collide index="Small" value="1"/>
+        <Attributes index="Armored" value="1"/>
+        <Attributes index="Mechanical" value="1"/>
+        <Attributes index="Structure" value="1"/>
+        <LifeStart value="300"/>
+        <LifeMax value="300"/>
+        <LifeArmor value="1"/>
+        <LifeArmorName value="Unit/LifeArmorName/TerranBuildingPlating"/>
+        <Sight value="11"/>
+        <CostResource index="Minerals" value="150"/>
+        <RepairTime value="33.3332"/>
+        <AttackTargetPriority value="19"/>
+        <Radius value="0.75"/>
+        <SeparationRadius value="0.75"/>
+        <MinimapRadius value="0.75"/>
+        <Footprint value="Footprint2x2Contour"/>
+        <PlacementFootprint value="Footprint2x2"/>
+        <ScoreMake value="100"/>
+        <ScoreKill value="100"/>
+        <SubgroupPriority value="3"/>
+        <StationaryTurningRate value="360"/>
+        <TurningRate value="360"/>
+        <AbilArray Link="stop"/>
+        <AbilArray Link="attack"/>
+        <AbilArray Link="WallTurret@Reveal"/>
+        <WeaponArray Link="WallTurret@Gun" Turret="MissileTurret"/>
+        <BehaviorArray Link="WallTurret@Hidden"/>
+        <CardLayouts>
+            <LayoutButtons Face="Stop" Type="AbilCmd" AbilCmd="stop,Stop" Row="0" Column="1"/>
+            <LayoutButtons Face="Attack" Type="AbilCmd" AbilCmd="attack,Execute" Row="0" Column="4"/>
+        </CardLayouts>
+        <EditorCategories value="ObjectType:Structure,ObjectFamily:Campaign"/>
+        <GlossaryCategory value="Unit/Category/TerranUnits"/>
+        <GlossaryPriority value="250"/>
+    </CUnit>
+
+    <!-- ============================================================
+         G. 单位演算体
+         伪装 / 苏醒两套模型来回切：
+             @Hidden 在身上 → ModelSwap 底座（看起来只是块地台）
+             移除后        → 换回完整炮塔，播出世动画 + 机架声
+         ============================================================ -->
+    <CActorUnit id="WallTurret" parent="GenericUnitStandardNoAutoSoundLinks" unitName="WallTurret">
+        <Model value="MissileTurret"/>
+        <ModelFlags index="OutlineEmitter" value="1"/>
+        <DeathArray index="Normal" ModelLink="MissileTurretDeath" SoundLink="MissileTurret_Explode"/>
+        <DeathActorModelLow value="UnitDeathModel"/>
+        <BarOffset value="60"/>
+        <BarWidth value="56"/>
+        <NameOffset value="40"/>
+        <LifeArmorIcon value="Assets\Textures\btn-upgrade-terran-buildingarmor.dds"/>
+        <UnitIcon value="Assets\Textures\btn-building-terran-missileturret.dds"/>
+        <HeroIcon value="Assets\Textures\btn-building-terran-missileturret.dds"/>
+        <GroupIcon>
+            <Image value="Assets\Textures\Wireframe-Terran-MissileTurret.dds"/>
+        </GroupIcon>
+        <Wireframe>
+            <Image value="Assets\Textures\Wireframe-Terran-MissileTurret.dds"/>
+        </Wireframe>
+        <UnitFlags index="SuppressStandIntro" value="1"/>
+        <UnitFlags index="SuppressWalkIntro" value="1"/>
+        <UnitFlags index="SuppressWalkOutro" value="1"/>
+        <On Terms="Behavior.WallTurret@Hidden.On" Send="ModelSwap MissileTurretBase"/>
+        <On Terms="Behavior.WallTurret@Hidden.Off" Send="ModelSwap MissileTurret"/>
+        <On Terms="Behavior.WallTurret@Hidden.Off" Send="AnimBracketStart Birth"/>
+        <On Terms="Behavior.WallTurret@Hidden.Off" Send="Create WallTurret@RevealSound"/>
+        <Macros value="TerrainSquibAnimations"/>
+    </CActorUnit>
+
+    <!-- 苏醒时的一次性机架声（CActorSound 是演算体，不能直接 Create 一个 CSound） -->
+    <CActorSound id="WallTurret@RevealSound" parent="SoundOneShot">
+        <Sound value="Terran_BuildingPlacement"/>
+        <On Terms="ActorCreation" Send="Create"/>
+    </CActorSound>
+
+    <!-- ============================================================
+         H. DataCollection
+         ============================================================ -->
+    <CDataCollectionAbil id="WallTurret">
+        <EditorCategories value="DataGroup:Unit,DataFamily:Campaign,Race:Terran,ObjectType:Unit"/>
+    </CDataCollectionAbil>
+
+</Catalog>
